@@ -1,0 +1,10 @@
+[
+    {
+        "componentId": "IGULD:SELF",
+        "values": [
+            { "channelId": "Parameter.Nameplate.SerNum", "editable": false, "state": "Successful", "timestamp": "2026-11-28T10:00:00.000Z", "value": "3012345678" },
+            { "channelId": "Parameter.Inverter.WMax", "editable": true, "state": "Successful", "timestamp": "2026-11-28T10:00:00.000Z", "value": "10000", "min": 0, "max": 10000 },
+            { "channelId": "Parameter.Vendor.Unknown", "editable": false, "state": "Successful", "timestamp": "2026-11-28T10:00:00.000Z", "value": "Abc" }
+        ]
+    }
+]

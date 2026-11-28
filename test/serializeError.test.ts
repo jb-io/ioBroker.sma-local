@@ -1,8 +1,8 @@
 import {expect} from 'chai';
 import axios from 'axios';
 import https from 'https';
-import serializeError from './serializeError';
-import {SmaUnauthorizedError} from './SmaDevice';
+import serializeError from '../src/serializeError';
+import {SmaUnauthorizedError} from '../src/SmaDevice';
 
 describe('serializeError', () => {
 

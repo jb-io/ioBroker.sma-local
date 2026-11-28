@@ -1,0 +1,5 @@
+[
+    { "channelId": "Measurement.GridMs.TotW", "componentId": "IGULD:SELF", "values": [{ "time": "2026-11-28T10:00:00.000Z", "value": "1500.5" }] },
+    { "channelId": "Measurement.GridMs.A.phsA", "componentId": "IGULD:SELF", "values": [{ "time": "2026-11-28T10:00:00.000Z", "value": "NaN" }] },
+    { "channelId": "Measurement.DcMs.Watt[]", "componentId": "IGULD:SELF", "values": [{ "time": "2026-11-28T10:00:00.000Z", "values": [800, 700] }] }
+]

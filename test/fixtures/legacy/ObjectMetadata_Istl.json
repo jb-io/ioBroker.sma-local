@@ -1,0 +1,7 @@
+{
+    "6100_40263F00": { "Prio": 1, "TagId": 416, "TagIdEvtMsg": 10030, "Unit": 18, "DataFrmt": 0, "Scale": 1, "Typ": 0, "WriteLevel": 5, "TagHier": [835, 230] },
+    "6100_40465300": { "Prio": 1, "TagId": 2251, "TagIdEvtMsg": 10039, "Unit": 3, "DataFrmt": 2, "Scale": 0.001, "Typ": 0, "WriteLevel": 5, "TagHier": [835, 230] },
+    "6380_40251E00": { "Prio": 1, "TagId": 1639, "TagIdEvtMsg": 10217, "Unit": 18, "DataFrmt": 0, "Scale": 1, "Typ": 0, "WriteLevel": 5, "TagHier": [834, 309] },
+    "6180_08214800": { "Prio": 1, "TagId": 1037, "TagIdEvtMsg": 10226, "DataFrmt": 18, "Typ": 1, "WriteLevel": 5, "TagHier": [830, 309] },
+    "6800_10821E00": { "Prio": 2, "TagId": 1210, "TagIdEvtMsg": 10080, "DataFrmt": 8, "Typ": 2, "WriteLevel": 2, "TagHier": [830, 309] }
+}

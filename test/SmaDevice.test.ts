@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import axios from 'axios';
-import SmaDevice, { LoginResponse, SmaUnauthorizedError } from './SmaDevice';
+import SmaDevice, { LoginResponse, SmaUnauthorizedError } from '../src/SmaDevice';
 
 /**
  * A device whose login and whose requests are served by a stubbed axios adapter, so the
