@@ -1,0 +1,6 @@
+build/
+node_modules/
+admin/i18n/
+admin/words.js
+package-lock.json
+src/data/
