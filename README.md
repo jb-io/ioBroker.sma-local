@@ -13,28 +13,72 @@
 
 ## sma-local adapter for ioBroker
 
-Integration of Local SMA devices without cloud connection
+Reads SMA inverters and EV chargers directly on the local network – no SMA cloud account
+(Sunny Portal) required. Live measurements and device parameters are polled regularly and
+written to ioBroker states.
 
-## Description
+## Requirements
 
-The **ioBroker SMA Local Device Adapter** allows you to regularly monitor and control your SMA device without using the Cloud API
+- An SMA device reachable on the local network ([SMA products](https://www.sma.de/produkte)):
+  - **ennexOS** (newer web interface): Sunny Tripower X, SMA EV Charger
+  - **Legacy** (classic web interface): Sunny Tripower Smart Energy
+  - Compatibility unknown: Sunny Tripower, Sunny Boy, Sunny Boy Smart Energy, SMA eCharger,
+    SMA EV Charger Business
+- A login for the device's web interface (role/user group "User" is enough)
+- Node.js >= 22
+- js-controller >= 5.0.19, admin >= 6.0.0
 
-## Compatible Devices:
+## Configuration
 
-https://www.sma.de/produkte
+### Connection tab
 
-* Sunny Tripower X
-* Sunny Tripower Smart Energy
-* SMA EV Charger
+#### Device type
 
-**Unknown Compatibility:**
-* Sunny Tripower
-* Sunny Boy 
-* Sunny Boy Smart Energy
-* SMA eCharger
-* SMA EV Charger Business
+ennexOS (newer web interface) or Legacy (classic web interface). The configuration page shows
+screenshots of the login page and dashboard of both generations to help with the choice.
 
+#### Host name or IP address
 
+Host name or IP address of the device, e.g. `192.168.1.50` or `SMA1234567890.local` – without
+`http://` and without a path. The devices use self-signed certificates, which are accepted.
+
+#### User name
+
+ennexOS only: user name or e-mail address of the device account.
+
+#### Password
+
+ennexOS: password of the device account. Legacy: password of the "User" group. The password is
+stored encrypted.
+
+### Advanced tab
+
+#### Live data interval (seconds)
+
+How often live measurements (power, voltage, current, ...) are read. Default `30`, range 5–3600.
+
+#### Parameter interval (seconds)
+
+How often rarely changing parameters and device information are read. Default `300`,
+range 30–86400.
+
+#### Store session token as data object
+
+Keeps the login token in `info.session` and reuses it after an adapter restart. Saves one login
+on the device, but the token is visible in the object tree.
+
+## States
+
+| State | Type | Description |
+|---|---|---|
+| `info.connection` | boolean | Device reachable and logged in |
+| `info.session` | string | Session token (only with "Store session token") |
+| `Measurement.*` | mixed | ennexOS: live measurements, IDs are the device's channel IDs, e.g. `Measurement.GridMs.TotW` |
+| `Parameter.*` | mixed | ennexOS: device parameters, e.g. `Parameter.Nameplate.SerNum`; Legacy: all values below `Parameter.<tag hierarchy>.<key>` |
+
+Channel and state names, units and types come from the device's own metadata (DE/EN).
+Channels with several values (e.g. per DC input) get one state per index (`….0`, `….1`).
+All values are read-only.
 
 ## Sentry error reporting
 
@@ -51,7 +95,9 @@ When the adapter crashes or another Code error happens, this error message that 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
 ### **WORK IN PROGRESS**
+* [TASK] Harmonize project structure, tooling and tests
 * [FIX] Log request errors readably: a legacy device reporting an expired session as `{err: 401}` in the body of an HTTP 200 was rejected as a plain object, which ended up in the log as `[object Object]`. Errors are now summarized as message, code, status, request and response body - and the full request configuration, which carried the device password in plain text, is no longer dumped
 * [FIX] Re-authenticate and replay the request when a legacy device reports the expired session in the response body: that rejection carried no request configuration, so the retry interceptor silently skipped it and every poll kept failing until the next restart
 * [ENH] Report crashes and code errors to Sentry (`@iobroker/plugin-sentry`), as recommended by the ioBroker adapter defaults; see the "Sentry error reporting" section in the README for what is transmitted and how to switch it off
