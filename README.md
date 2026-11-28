@@ -5,6 +5,7 @@
 [![Downloads](https://img.shields.io/npm/dm/iobroker.sma-local.svg)](https://www.npmjs.com/package/iobroker.sma-local)
 ![Number of Installations](https://iobroker.live/badges/sma-local-installed.svg)
 ![Current version in stable repository](https://iobroker.live/badges/sma-local-stable.svg)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 [![NPM](https://nodei.co/npm/iobroker.sma-local.png?downloads=true)](https://nodei.co/npm/iobroker.sma-local/)
 
