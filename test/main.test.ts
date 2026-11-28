@@ -47,6 +47,7 @@ class DeviceStub {
     public getTranslations = sinon.stub().resolves(getMeta('TripowerX', 'de').META);
     public getLiveMeasurementValues = sinon.stub().resolves(live);
     public getParameters = sinon.stub().resolves(parameters);
+    public setParameter = sinon.stub().resolves();
 
     /** @param config device configuration passed by main.ts */
     public constructor(public readonly config: SmaDeviceConfig) {
@@ -382,6 +383,92 @@ describe('main (wiring)', () => {
 
             expect(logged(env, 'error')).to.include('Error: socket hang up');
             expect(stateValue(env, 'info.connection')).to.equal(false);
+        });
+    });
+
+    describe('ennexOS parameter writes', () => {
+        const enumParameter = {
+            channelId: 'Parameter.GriSw.Auto',
+            editable: true,
+            state: 'Successful',
+            timestamp: '2026-11-28T10:00:00.000Z',
+            value: '1130',
+            possibleValues: ['1129', '1130'],
+        };
+
+        /**
+         * @returns the environment after the first parameter poll
+         */
+        async function started(): Promise<MockEnvironment> {
+            const env = setup(buildConfig(), undefined, stub => {
+                stub.getParameters.resolves([{ ...parameters[0], values: [...parameters[0].values, enumParameter] }]);
+            });
+            await runReady(env.adapter);
+            await runTimers(env, 'timeout');
+            return env;
+        }
+
+        /**
+         * @param env mock environment
+         * @param id state id without namespace
+         * @param val new value
+         * @param ack acknowledge flag
+         */
+        async function change(env: MockEnvironment, id: string, val: ioBroker.StateValue, ack = false): Promise<void> {
+            await env.adapter.stateChangeHandler(`${env.adapter.namespace}.${id}`, { val, ack, ts: 0, lc: 0, from: 'test' });
+        }
+
+        it('subscribes to the parameter states', async () => {
+            const env = await started();
+
+            expect(env.adapter.subscribeStatesAsync).to.have.been.calledWith('Parameter.*');
+        });
+
+        it('sends a changed SCALAR parameter as number and acknowledges it', async () => {
+            const env = await started();
+
+            await change(env, 'Parameter.Inverter.WMax', '8000');
+
+            expect(device().setParameter).to.have.been.calledOnceWithExactly('Parameter.Inverter.WMax', 8000);
+            expect(env.database.getState(`${env.adapter.namespace}.Parameter.Inverter.WMax`)).to.include({ val: '8000', ack: true });
+        });
+
+        it('sends the tag id of an ENUM parameter set by its translation or tag id', async () => {
+            const env = await started();
+            // ENUM values are stored as numeric tag id, see transform() in setupEnnexosDevice().
+            expect(stateValue(env, 'Parameter.GriSw.Auto')).to.equal(1130);
+
+            await change(env, 'Parameter.GriSw.Auto', 'Ja');
+            await change(env, 'Parameter.GriSw.Auto', '1130');
+
+            expect(device().setParameter.args).to.deep.equal([
+                ['Parameter.GriSw.Auto', 1129],
+                ['Parameter.GriSw.Auto', 1130],
+            ]);
+        });
+
+        it('ignores acknowledged changes, read-only parameters and invalid values', async () => {
+            const env = await started();
+
+            await change(env, 'Parameter.Inverter.WMax', 8000, true);
+            await change(env, 'Parameter.Nameplate.SerNum', '1');
+            await change(env, 'Parameter.GriSw.Auto', 'Vielleicht');
+
+            expect(device().setParameter.args).to.deep.equal([]);
+            expect(logged(env, 'warn')).to.include.members([
+                'Parameter Parameter.Nameplate.SerNum is not writable, ignoring the change.',
+                'Invalid value "Vielleicht" for parameter Parameter.GriSw.Auto.',
+            ]);
+        });
+
+        it('logs a failed write and does not acknowledge the value', async () => {
+            const env = await started();
+            device().setParameter.rejects(new Error('Bad Request'));
+
+            await change(env, 'Parameter.Inverter.WMax', 8000);
+
+            expect(logged(env, 'error')).to.include('Failed to write parameter Parameter.Inverter.WMax: Error: Bad Request');
+            expect(stateValue(env, 'Parameter.Inverter.WMax')).to.equal(10000);
         });
     });
 

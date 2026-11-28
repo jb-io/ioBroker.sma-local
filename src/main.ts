@@ -20,6 +20,7 @@ class SmaLocal extends utils.Adapter {
    private readonly adapterIntervals: (ioBroker.Interval | undefined)[] ;
    private readonly adapterTimeouts: (ioBroker.Timeout | undefined)[];
    private device: SmaDevice | undefined;
+   private stateChangeHandler: ((id: string, state: ioBroker.State) => Promise<void>) | null = null;
 
 
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
@@ -551,6 +552,63 @@ class SmaLocal extends utils.Adapter {
         };
         this.adapterIntervals.push(this.setInterval(requestParameters, this.config.intervalFull * 1000));
         this.adapterTimeouts.push(this.setTimeout(requestParameters, 2000));
+
+        /**
+         * Converts a state value into what the device expects: numbers for SCALAR channels,
+         * the tag id for ENUM channels (the state holds the translated text).
+         */
+        const toDeviceValue = (key: string, possibleValues: string[] | undefined, value: ioBroker.StateValue): number|string|null => {
+            if (value === null || value === undefined) {
+                return null;
+            }
+            if (possibleValues && possibleValues.length) {
+                const tag = possibleValues.find((item) => item === `${value}` || getTranslation(item) === `${value}`);
+                if (tag === undefined) {
+                    return null;
+                }
+                return /^\d+$/.test(tag) ? parseInt(tag) : tag;
+            }
+            if (devices[key]?.valueType === 'SCALAR' || typeof value === 'number') {
+                const numericValue = typeof value === 'number' ? value : parseFloat(`${value}`);
+                return isNaN(numericValue) ? null : numericValue;
+            }
+            return `${value}`;
+        };
+
+        this.stateChangeHandler = async (id: string, state: ioBroker.State): Promise<void> => {
+            const key = id.substring(this.namespace.length + 1);
+            if (!key.startsWith('Parameter.')) {
+                return;
+            }
+            const obj = await this.getObjectAsync(key);
+            if (!obj || obj.type !== 'state') {
+                return;
+            }
+            if (!obj.common.write) {
+                this.log.warn(`Parameter ${key} is not writable, ignoring the change.`);
+                return;
+            }
+            const config = obj.native?.config;
+            if (config && 'values' in config) {
+                this.log.warn(`Writing array parameter ${key} is not supported.`);
+                return;
+            }
+            // Object merges may turn the stored array into an index keyed object.
+            const possibleValues = config?.possibleValues ? Object.values<string>(config.possibleValues) : undefined;
+            const value = toDeviceValue(key, possibleValues, state.val);
+            if (value === null) {
+                this.log.warn(`Invalid value ${JSON.stringify(state.val)} for parameter ${key}.`);
+                return;
+            }
+            this.log.debug(`Write parameter ${key} = ${JSON.stringify(value)}`);
+            try {
+                await device.setParameter(key, value);
+                await this.setState(key, state.val, true);
+            } catch (e) {
+                this.log.error(`Failed to write parameter ${key}: ${serializeError(e)}`);
+            }
+        };
+        await this.subscribeStatesAsync('Parameter.*');
     }
 
 
@@ -559,7 +617,9 @@ class SmaLocal extends utils.Adapter {
      */
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
         if (state) {
-            // Nothing to do yet: the adapter does not act on state changes
+            if (!state.ack && this.stateChangeHandler) {
+                await this.stateChangeHandler(id, state);
+            }
         } else {
             // The state was deleted
             this.log.debug(`state ${id} deleted`);

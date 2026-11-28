@@ -29,6 +29,7 @@ class SmaLocal extends utils.Adapter {
   adapterIntervals;
   adapterTimeouts;
   device;
+  stateChangeHandler = null;
   constructor(options = {}) {
     super({
       ...options,
@@ -461,12 +462,67 @@ class SmaLocal extends utils.Adapter {
     };
     this.adapterIntervals.push(this.setInterval(requestParameters, this.config.intervalFull * 1e3));
     this.adapterTimeouts.push(this.setTimeout(requestParameters, 2e3));
+    const toDeviceValue = (key, possibleValues, value) => {
+      var _a;
+      if (value === null || value === void 0) {
+        return null;
+      }
+      if (possibleValues && possibleValues.length) {
+        const tag = possibleValues.find((item) => item === `${value}` || getTranslation(item) === `${value}`);
+        if (tag === void 0) {
+          return null;
+        }
+        return /^\d+$/.test(tag) ? parseInt(tag) : tag;
+      }
+      if (((_a = devices[key]) == null ? void 0 : _a.valueType) === "SCALAR" || typeof value === "number") {
+        const numericValue = typeof value === "number" ? value : parseFloat(`${value}`);
+        return isNaN(numericValue) ? null : numericValue;
+      }
+      return `${value}`;
+    };
+    this.stateChangeHandler = async (id, state) => {
+      var _a;
+      const key = id.substring(this.namespace.length + 1);
+      if (!key.startsWith("Parameter.")) {
+        return;
+      }
+      const obj = await this.getObjectAsync(key);
+      if (!obj || obj.type !== "state") {
+        return;
+      }
+      if (!obj.common.write) {
+        this.log.warn(`Parameter ${key} is not writable, ignoring the change.`);
+        return;
+      }
+      const config = (_a = obj.native) == null ? void 0 : _a.config;
+      if (config && "values" in config) {
+        this.log.warn(`Writing array parameter ${key} is not supported.`);
+        return;
+      }
+      const possibleValues = (config == null ? void 0 : config.possibleValues) ? Object.values(config.possibleValues) : void 0;
+      const value = toDeviceValue(key, possibleValues, state.val);
+      if (value === null) {
+        this.log.warn(`Invalid value ${JSON.stringify(state.val)} for parameter ${key}.`);
+        return;
+      }
+      this.log.debug(`Write parameter ${key} = ${JSON.stringify(value)}`);
+      try {
+        await device.setParameter(key, value);
+        await this.setState(key, state.val, true);
+      } catch (e) {
+        this.log.error(`Failed to write parameter ${key}: ${(0, import_serializeError.default)(e)}`);
+      }
+    };
+    await this.subscribeStatesAsync("Parameter.*");
   }
   /**
    * Is called if a subscribed state changes
    */
   async onStateChange(id, state) {
     if (state) {
+      if (!state.ack && this.stateChangeHandler) {
+        await this.stateChangeHandler(id, state);
+      }
     } else {
       this.log.debug(`state ${id} deleted`);
     }

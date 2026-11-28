@@ -40,6 +40,8 @@ class FakeEnnexosDevice {
                 return { data: live };
             case '/api/v1/parameters/search':
                 return { data: parameters };
+            case '/api/v1/parameters/IGULD:SELF':
+                return request.method === 'PUT' ? { status: 204, data: '' } : undefined;
         }
         return undefined;
     }
@@ -119,6 +121,18 @@ describe('SmaEnnexosDevice', () => {
 
             expect(requests[1].data).to.deep.equal([{ componentId: 'IGULD:SELF' }]);
             expect(requests[2].data).to.deep.equal({ queryItems: [{ componentId: 'IGULD:SELF' }] });
+        });
+
+        it('writes a parameter of the own component like the WebUI', async () => {
+            const { device, requests } = setup();
+            await device.authenticate();
+
+            await device.setParameter('Parameter.Chrg.Plan.En', 10);
+
+            const [, write] = requests;
+            expect(`${write.method} ${write.path}`).to.equal('PUT /api/v1/parameters/IGULD:SELF');
+            expect(write.data).to.deep.include({ values: [{ channelId: 'Parameter.Chrg.Plan.En', timestamp: (write.data as any).values[0].timestamp, value: 10 }] });
+            expect((write.data as any).values[0].timestamp).to.match(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
         });
 
         it('requests the environment only once', async () => {

@@ -73,6 +73,17 @@ class SmaEnnexosDevice extends import_SmaDevice.default {
       { queryItems: [{ componentId: this.componentId }] }
     ).then(({ data }) => data);
   }
+  /**
+   * Writes a single parameter of the own component, like the WebUI does.
+   *
+   * @param channelId channel id, e.g. "Parameter.Chrg.Plan.En"
+   * @param value new value (numbers for SCALAR and ENUM channels)
+   */
+  async setParameter(channelId, value) {
+    await this._client.put(`/api/v1/parameters/${this.componentId}`, {
+      values: [{ channelId, timestamp: (/* @__PURE__ */ new Date()).toISOString(), value }]
+    });
+  }
   async getWidgets() {
     return this._client.get(
       `/api/v1/dashboard/widgets?componentId=${this.componentId}`

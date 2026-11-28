@@ -176,6 +176,18 @@ export default class SmaEnnexosDevice extends SmaDevice{
 
     }
 
+    /**
+     * Writes a single parameter of the own component, like the WebUI does.
+     *
+     * @param channelId channel id, e.g. "Parameter.Chrg.Plan.En"
+     * @param value new value (numbers for SCALAR and ENUM channels)
+     */
+    public async setParameter (channelId: string, value: number|string): Promise<void> {
+        await this._client.put(`/api/v1/parameters/${this.componentId}`, {
+            values: [{channelId, timestamp: new Date().toISOString(), value}],
+        });
+    }
+
     public async getWidgets (): Promise<WidgetsResponse> {
 
         return this._client.get<WidgetsResponse>(`/api/v1/dashboard/widgets?componentId=${this.componentId}`,
