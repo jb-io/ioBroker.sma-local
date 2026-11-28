@@ -95,8 +95,7 @@ When the adapter crashes or another Code error happens, this error message that 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-11-28)
 * [TASK] Harmonize project structure, tooling and tests
 * [TASK] Require js-controller >= 6.0.11 and admin >= 7.6.20
 * [TASK] Test on Node.js 22.x, 24.x and 26.x, publish to npm via trusted publishing and update the Dependabot configuration
