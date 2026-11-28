@@ -397,6 +397,15 @@ class SmaLocal extends utils.Adapter {
                 }
 
                 if (config) {
+                    if (config.possibleValues && config.possibleValues.length) {
+                        // ENUM: the value is the numeric tag id, common.states maps it to its
+                        // translation, so admin and visualizations offer a selection.
+                        common.type = 'number';
+                        common.role = common.write ? 'level' : 'value';
+                        common.states = Object.fromEntries(
+                            config.possibleValues.map((tag) => [tag, getTranslation(tag)]),
+                        );
+                    }
                     if (config.min !== undefined) {
                         common.min = config.min;
                     }
@@ -501,11 +510,13 @@ class SmaLocal extends utils.Adapter {
                         if (valueType === 'SCALAR' || valueType === 'TEXT') {
                             return applyValueType(normalizedChannelId, value);
                         }
+                        if (channel.possibleValues && channel.possibleValues.length) {
+                            // ENUM: keep the tag id, common.states holds the translations.
+                            const tagId = parseInt(value);
+                            return isNaN(tagId) ? value : tagId;
+                        }
                         if (channel.min || channel.max || /^\d+(\.\d+)?$/.test(value)) {
                             return parseFloat(value);
-                        }
-                        if (channel.possibleValues) {
-                            return getTranslation(value);
                         }
                         return value;
                     }

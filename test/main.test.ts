@@ -433,13 +433,18 @@ describe('main (wiring)', () => {
             expect(env.database.getState(`${env.adapter.namespace}.Parameter.Inverter.WMax`)).to.include({ val: '8000', ack: true });
         });
 
-        it('sends the tag id of an ENUM parameter set by its translation or tag id', async () => {
+        it('creates ENUM parameters as number with translated states and sends the tag id', async () => {
             const env = await started();
-            // ENUM values are stored as numeric tag id, see transform() in setupEnnexosDevice().
             expect(stateValue(env, 'Parameter.GriSw.Auto')).to.equal(1130);
+            expect(object(env, 'Parameter.GriSw.Auto').common).to.deep.include({
+                type: 'number',
+                role: 'level',
+                write: true,
+                states: { 1129: 'Ja', 1130: 'Nein' },
+            });
 
             await change(env, 'Parameter.GriSw.Auto', 'Ja');
-            await change(env, 'Parameter.GriSw.Auto', '1130');
+            await change(env, 'Parameter.GriSw.Auto', 1130);
 
             expect(device().setParameter.args).to.deep.equal([
                 ['Parameter.GriSw.Auto', 1129],

@@ -335,6 +335,13 @@ class SmaLocal extends utils.Adapter {
           this.log.warn(`Device definition for ${key} not found.`);
         }
         if (config) {
+          if (config.possibleValues && config.possibleValues.length) {
+            common.type = "number";
+            common.role = common.write ? "level" : "value";
+            common.states = Object.fromEntries(
+              config.possibleValues.map((tag) => [tag, getTranslation(tag)])
+            );
+          }
           if (config.min !== void 0) {
             common.min = config.min;
           }
@@ -416,11 +423,12 @@ class SmaLocal extends utils.Adapter {
             if (valueType === "SCALAR" || valueType === "TEXT") {
               return applyValueType(normalizedChannelId, value);
             }
+            if (channel.possibleValues && channel.possibleValues.length) {
+              const tagId = parseInt(value);
+              return isNaN(tagId) ? value : tagId;
+            }
             if (channel.min || channel.max || /^\d+(\.\d+)?$/.test(value)) {
               return parseFloat(value);
-            }
-            if (channel.possibleValues) {
-              return getTranslation(value);
             }
             return value;
           };

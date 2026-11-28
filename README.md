@@ -97,6 +97,7 @@ When the adapter crashes or another Code error happens, this error message that 
 -->
 ### **WORK IN PROGRESS**
 * [ENH] Write changed ennexOS parameters (ack=false) to the device
+* [FIX] ennexOS ENUM parameters are now selectable and translated (common.states)
 ### 0.4.0 (2026-11-28)
 * [TASK] Harmonize project structure, tooling and tests
 * [TASK] Require js-controller >= 6.0.11 and admin >= 7.6.20
